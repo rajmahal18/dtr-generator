@@ -1,0 +1,8 @@
+{
+  "name": "km/dtr-generator",
+  "description": "Government DTR Generator (Civil Service Form No. 48) - PDF generator",
+  "type": "project",
+  "require": {
+    "setasign/fpdf": "^1.8"
+  }
+}
