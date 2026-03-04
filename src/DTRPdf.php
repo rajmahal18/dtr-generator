@@ -21,6 +21,28 @@ final class DTRPdf extends FPDF
     $this->renderCopy(12, 12, 186, $ctx); // full width
   }
 
+  public function renderTwoCopies(array $ctx): void
+  {
+    $this->AddPage('P', 'A4');
+    $this->SetAutoPageBreak(false);
+
+    // keep consistent margins
+    $this->SetMargins(12, 12, 12);
+
+    $leftX = 12;
+    $topY  = 12;
+    $gap   = 8;
+
+    // A4 width = 210mm. With left+right margins = 24mm => usable 186mm
+    // Two copies with gap: copyW = (186 - gap) / 2
+    $copyW = (186 - $gap) / 2; // 89mm
+
+    $rightX = $leftX + $copyW + $gap;
+
+    $this->renderCopy($leftX,  $topY, $copyW, $ctx, true);  // LEFT = with CSC header + footer
+    $this->renderCopy($rightX, $topY, $copyW, $ctx, false); // RIGHT = no CSC header/footer
+  }
+
   /**
    * Draw a single header cell with two lines (top/bottom) without MultiCell shifting X/Y.
    * IMPORTANT: Does NOT change Y, only advances X by $w.
@@ -46,13 +68,17 @@ final class DTRPdf extends FPDF
     $this->SetXY($x + $w, $y);
   }
 
-  private function renderCopy(float $x, float $y, float $w, array $ctx): void
+  private function renderCopy(float $x, float $y, float $w, array $ctx, bool $isLeft): void
   {
     $this->SetXY($x, $y);
     $this->SetFont('Times', '', 9);
 
     // Title lines
+    if ($isLeft) {
     $this->Cell($w, 4, 'Civil Service Form No. 48', 0, 1, 'L');
+  } else {
+    $this->Ln(4); // keep spacing consistent kahit walang header text
+  }
     $this->Ln(1);
     $this->SetFont('Times', 'B', 10);
     $this->Cell($w, 4, 'DAILY TIME RECORD', 0, 1, 'C');
@@ -101,6 +127,8 @@ final class DTRPdf extends FPDF
     // Table
     $this->drawTable($x, $this->GetY(), $w, $ctx);
 
+    if ($isLeft) {
+
     // Certification
     $this->Ln(2);
     $this->SetFont('Times', '', 6.5);
@@ -122,6 +150,26 @@ final class DTRPdf extends FPDF
     $this->Cell($w, 4, strtoupper((string)$ctx['verifier_name']), 0, 1, 'C');
     $this->SetFont('Times', '', 8);
     $this->Cell($w, 4, (string)$ctx['verifier_title'], 0, 1, 'C');
+
+    $this->Ln(2);
+    $this->SetFont('Times', '', 6.5);
+    $cert = 'I certify on my honor ...';
+    $this->MultiCell($w, 3, $cert, 0, 'L');
+    $this->Ln(2);
+
+    $this->SetFont('Times', 'B', 9);
+    $this->Cell($w, 4, strtoupper((string)$ctx['employee_name']), 0, 1, 'C');
+    $this->Ln(2);
+
+    $this->SetFont('Times', '', 7.5);
+    $this->Cell($w, 4, 'VERIFIED as to the prescribed office hours:', 0, 1, 'L');
+    $this->Ln(4);
+
+    $this->SetFont('Times', 'B', 9);
+    $this->Cell($w, 4, strtoupper((string)$ctx['verifier_name']), 0, 1, 'C');
+    $this->SetFont('Times', '', 8);
+    $this->Cell($w, 4, (string)$ctx['verifier_title'], 0, 1, 'C');
+    }
 
     // ✅ Removed the bottom "Civil Service Form No. 48" label
     // (This was what looked like “excess” when you had 2 columns before.)

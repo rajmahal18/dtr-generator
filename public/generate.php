@@ -68,7 +68,7 @@ $ctx = [
 ];
 
 $pdf = new DTRPdf('P','mm','A4');
-$pdf->renderSingle($ctx);
+$pdf->renderTwoCopies($ctx);
 
 $fname = sprintf('DTR_%04d-%02d.pdf', $year, $month);
 header('Content-Type: application/pdf');
